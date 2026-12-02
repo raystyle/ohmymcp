@@ -1,0 +1,36 @@
+# MCP fleet: one compose file for every long-running service on the LAN host.
+# Source of truth: https://github.com/raystyle/mymcp
+# On the host this lives at ~/srv/mcp-fleet/docker-compose.yml.
+# Adding a service: append a block, add its container name to the watchtower
+# filter, then on the host: git pull && docker compose up -d <service>.
+services:
+  gh-mcp:
+    container_name: gh-mcp
+    image: ghcr.io/raystyle/gh-mcp:0.4
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - /home/ray/srv/gh-mcp/data:/app/data
+    env_file:
+      - /home/ray/srv/gh-mcp/.env
+
+  openobserve:
+    container_name: openobserve
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    restart: unless-stopped
+    ports:
+      - "5080:5080"
+    volumes:
+      - /home/ray/srv/openobserve/data:/data
+    env_file:
+      - /home/ray/srv/openobserve/.env
+
+  watchtower-mcp-fleet:
+    container_name: watchtower-mcp-fleet
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The name filter IS the guard: only listed containers are auto-updated.
+    command: --api-version 1.44 --interval 60 --cleanup --label-enable pve-mcp,gh-mcp
