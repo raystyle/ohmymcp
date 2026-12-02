@@ -20,7 +20,7 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - /home/ray/srv/gh-mcp/data:/app/data
+      - /opt/gh-mcp/data:/app/data
     env_file:
       - /home/ray/srv/gh-mcp/.env
 
