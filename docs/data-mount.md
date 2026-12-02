@@ -12,6 +12,7 @@ standard; deviations are migration debt, not style choices.
 |---|---|---|
 | Host data path | `/opt/<name>/data` | System-level services keep state under `/opt` (precedent on the LAN host: chdb, ch-gateway). Browseable, backupable, one place to look. |
 | Host secrets path | `~/srv/<name>/.env` (mode 600) | Config and data live in different domains: secrets sit beside the fleet repo (`~/srv/ohmymcp`), never inside the data dir, never committed. |
+| Secret files the container reads | owner = the container's runtime uid, mode 640 | Mode 600 on a mounted config file (e.g. `config/pve-mcp.toml`) locks out the non-root container user: pve-mcp (uid 999) crash-looped with "daemon did not become ready" while the real error — EACCES on the config — only showed when running the daemon by hand inside the container. `.env` files are read by the Docker CLI as the host user, so 600 stays right for them. |
 | Container mount point | `/data` (uniform) | One mental model across services; configs/scripts reference `/data` regardless of the host layout. |
 | Volume type | **bind mount only** | No named volumes. SQLite wants direct host access (DB Browser, `sqlite3`, backup tools); named volumes also make "wipe and reseed" an extra Docker-API detour instead of `rm`. |
 
