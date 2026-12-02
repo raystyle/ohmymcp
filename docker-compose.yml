@@ -38,7 +38,7 @@ services:
       # /opt/<name>/data + /data rules do not apply), so the only mount is
       # its config file — which carries secrets (cluster token, bearer
       # gate), placing it in the ~/srv secrets domain, not /opt.
-      - /home/ray/srv/pve-mcp/pve-mcp.toml:/config/pve-mcp.toml:ro
+      - /home/ray/srv/pve-mcp/config/pve-mcp.toml:/config/pve-mcp.toml:ro
     env_file:
       - /home/ray/srv/pve-mcp/.env
 
