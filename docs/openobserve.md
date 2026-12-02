@@ -15,6 +15,14 @@ themselves by `OTEL_SERVICE_NAME`; the backend and credentials are shared.
   **microseconds**; run `SELECT *` first to discover field names
   (`operation_name`, not `span_name`). There is also an MCP endpoint at
   `/api/default/mcp` (Basic auth) exposing SearchSQL / GetLatestTraces tools.
+- **Metrics streams are per-metric**: OTLP metrics land as one stream per
+  metric name (e.g. `vuln_db_api_requests`, `mcp_requests`), not a single
+  `metrics` stream — query with `_search?type=metrics` and
+  `FROM <metric-stream-name>`.
+- **Two credentials, two uses**: the Basic token in
+  `~/srv/openobserve/clients/otlp.env` is an **ingest** credential for
+  services. Queries against `_search` need the **root** credentials from
+  `~/srv/openobserve/.env`.
 - **Gotchas**: the root user email must be a syntactically valid domain (no
   TLD → startup panic); metric streams land ~1 minute after the periodic
   export; `doc_num` in stream stats lags flush.
@@ -54,3 +62,16 @@ Init early in `main()`: build SpanExporter/MetricExporter/LogExporter
 **shutdown all providers before exit** or buffered data is lost. Instrument
 request handlers with `#[tracing::instrument]`. Full example: the
 OpenTelemetry for Rust guide on openobserve.ai.
+
+### Rust pitfalls found in production (vuln-db-server, commit 1c030dc)
+
+- **MetricExporter needs the reqwest *blocking* client.** With the async
+  client, `PeriodicReader` exports from its own background thread where no
+  Tokio reactor exists: the export panics ("there is no reactor running"),
+  the service keeps running and **metrics silently never ship**. Build the
+  MetricExporter over a blocking reqwest client
+  (`opentelemetry-otlp` `http` feature + `reqwest::blocking::Client`), spans
+  and logs are unaffected. Verified shipping after the switch.
+- Reference implementation with all three signals green:
+  `crates/vuln-db-cli/src/observe.rs` in the vuln-db-server repo — worth
+  reading before writing your own.
