@@ -24,6 +24,24 @@ services:
     env_file:
       - /home/ray/srv/gh-mcp/.env
 
+  pve-mcp:
+    container_name: pve-mcp
+    image: ghcr.io/raystyle/pve-mcp:0.2
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    ports:
+      - "8766:8766"
+    volumes:
+      # Fleet data-mount standard (docs/data-mount.md): pve-mcp keeps NO
+      # persistent state (lock/port files are per-process; the standard's
+      # /opt/<name>/data + /data rules do not apply), so the only mount is
+      # its config file — which carries secrets (cluster token, bearer
+      # gate), placing it in the ~/srv secrets domain, not /opt.
+      - /home/ray/srv/pve-mcp/pve-mcp.toml:/config/pve-mcp.toml:ro
+    env_file:
+      - /home/ray/srv/pve-mcp/.env
+
   openobserve:
     container_name: openobserve
     image: public.ecr.aws/zinclabs/openobserve:latest

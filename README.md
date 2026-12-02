@@ -19,6 +19,7 @@ of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 | Service | What it is | Port |
 |---|---|---|
 | `gh-mcp` | read-only GitHub search/read/graph MCP server ([raystyle/gh-mcp](https://github.com/raystyle/gh-mcp)) | 8080 |
+| `pve-mcp` | Proxmox VE virtualization control: 17 tools, confirm-gated ops, token auth ([raystyle/pve-mcp](https://github.com/raystyle/pve-mcp)) | 8766 |
 | `openobserve` | shared observability backend for all services ([openobserve](https://github.com/openobserve/openobserve)) | 5080 |
 | `watchtower-mcp-fleet` | guarded auto-updates, label-scoped ([nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)) | — |
 
@@ -33,6 +34,18 @@ of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 
 Secrets stay on the host in `~/srv/<service>/.env` files — never commit them
 here. The compose file references them with absolute `env_file` paths.
+
+## Fleet conventions
+
+- **Data mounts**: one standard — `/opt/<name>/data` on the host, `/data`
+  in the container, bind-only, secrets never inside the data dir. The
+  full rules (ownership, migration) live in [docs/data-mount.md](docs/data-mount.md).
+- **Env**: `~/srv/<service>/.env` (template in `services/<name>/env.template`);
+  observability keys point at the shared OpenObserve with a unique
+  `OTEL_SERVICE_NAME=<service>` (empty endpoint = telemetry off).
+- **Auth**: clients send `Authorization: Bearer <pre-shared token>`
+  (`openssl rand -hex 24`); upstream credentials (GitHub PAT, PVE API token)
+  live in the host-side env/config, never baked into images.
 
 ## Deploy / update
 
@@ -61,9 +74,18 @@ tailsnet IP, a new machine) is one shell-export, not a config hunt:
 }
 ```
 
-Fleet variables so far: `GH_MCP_HOST`, `PVE_MCP_HOST`, `OO_HOST` (and
-`VULN_DB_HOST` when it joins). Values live in the client machine's
-environment (e.g. the tailsnet IP), never in committed configs.
+Fleet variables so far: `GH_MCP_HOST`, `PVE_MCP_HOST`, `OO_HOST`,
+`VULN_DB_API_HOST`, `VULN_DB_MCP_HOST`. Values live in the client
+machine's environment (e.g. the tailsnet IP), never in committed configs.
+
+**Naming rule (the collision lesson)**: a single-endpoint service uses
+`<NAME>_HOST`; a service exposing multiple endpoints appends the service
+suffix — `<NAME>_<SERVICE>_HOST`. The suffix is not optional when the
+bare name already means something *inside* the container: vuln-db-server
+already uses `VULN_DB_HOST` as its bind-address variable, so its client
+variables must be `VULN_DB_API_HOST` / `VULN_DB_MCP_HOST`. A bare
+`<NAME>_HOST` that silently shadows a container variable is a debugging
+session waiting to happen.
 
 ## Adding a service (the standard)
 
