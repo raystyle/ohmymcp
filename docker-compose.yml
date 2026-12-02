@@ -42,6 +42,61 @@ services:
     env_file:
       - /home/ray/srv/pve-mcp/.env
 
+  # One-time cutover note: the old stack (vuln-db-server repo's own compose)
+  # holds ports 8001/8002 — docker compose down it first; data at
+  # /opt/vuln-db/data is untouched. Service names follow the repo
+  # (vuln-db-server / vuln-db-server-mcp); container names are vuln-db /
+  # vuln-db-mcp — vuln-db is load-bearing (workspace airflow reaches the API
+  # by that name) and vuln-db-mcp avoids clashing with the old stack's
+  # vuln-mcp container if it is merely stopped.
+  vuln-db-server:
+    container_name: vuln-db
+    image: ghcr.io/raystyle/vuln-db-server:0.1
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    ports:
+      - "8001:8001"
+    volumes:
+      # Fleet mount standard reference implementation (docs/data-mount.md):
+      # bind mount at /opt/<name>/data, gid 0 + setgid so a second container
+      # (vuln-db-server-mcp below) can co-read the same SQLite files.
+      - /opt/vuln-db/data:/data
+    env_file:
+      - /home/ray/srv/vuln-db/.env
+    environment:
+      VULN_DB_SILVER: /data/silver/vuln-silver.db
+      VULN_DB_GOLD: /data/gold/vuln-gold.db
+      VULN_DB_PORT: "8001"
+      VULN_DB_HOST: 0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8001/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  vuln-db-server-mcp:
+    container_name: vuln-db-mcp
+    # Same image as vuln-db-server, different entrypoint (MCP Streamable HTTP at /mcp).
+    image: ghcr.io/raystyle/vuln-db-server:0.1
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    depends_on:
+      vuln-db-server:
+        condition: service_healthy
+    command: ["vuln-db-rs", "mcp", "0.0.0.0:8002"]
+    ports:
+      - "8002:8002"
+    volumes:
+      - /opt/vuln-db/data:/data
+    env_file:
+      - /home/ray/srv/vuln-db/.env
+    environment:
+      VULN_DB_SILVER: /data/silver/vuln-silver.db
+      VULN_DB_GOLD: /data/gold/vuln-gold.db
+
   openobserve:
     container_name: openobserve
     image: public.ecr.aws/zinclabs/openobserve:latest

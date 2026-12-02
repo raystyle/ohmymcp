@@ -28,9 +28,9 @@ battle-tested on vuln-db-server (API + airflow co-writing silver.db).
 
 | Service | Data | Status |
 |---|---|---|
-| `vuln-db` | `/opt/vuln-db/data` → `/data` | ✅ **compliant** (reference implementation; fleet-standard secrets at `~/srv/vuln-db/.env`, client vars registered) |
+| `vuln-db-server` | `/opt/vuln-db/data` → `/data` | ✅ **compliant** (reference implementation; fleet-standard secrets at `~/srv/vuln-db/.env`, client vars registered). `<name>` in the paths is the short host-side name `vuln-db`, while the repo/compose service name is `vuln-db-server`. |
 | `gh-mcp` | `/opt/gh-mcp/data` → `/data` | ✅ migrated (6ab03d5, verified) |
-| `pve-mcp` | (own compose, `PVE_MCP_HOME=/data`) | migrate: host side to `/opt/pve-mcp/data`, keep `/data` inside |
+| `pve-mcp` | no persistent state (lock/port files are per-process) | ✅ n/a — the data rules don't apply; its only mount is the config file, which carries secrets and therefore lives in the `~/srv` secrets domain |
 | `openobserve` | `~/srv/openobserve/data` → `/data` | same rule applies when convenient; low urgency (not SQLite, no cross-container co-write) |
 
 ## Migration steps (per service)

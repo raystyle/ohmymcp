@@ -10,7 +10,7 @@ Deploy model: this repo is the source of truth; it is deployed on the Linux host
 
 ## Architecture
 
-- `docker-compose.yml` — the entire fleet: gh-mcp, pve-mcp, openobserve, watchtower. Project name is pinned (`name: ohmymcp`) so moving the directory doesn't fork compose identity.
+- `docker-compose.yml` — the entire fleet: gh-mcp, pve-mcp, openobserve, watchtower, and vuln-db-server + vuln-db-server-mcp (one GHCR image, two entrypoints — API on 8001, MCP on 8002 — sharing one `/opt/vuln-db/data` bind mount; the reference implementation of the mount standard's co-write ownership rules). Project name is pinned (`name: ohmymcp`) so moving the directory doesn't fork compose identity.
 - `services/<name>/env.template` — redacted template of each service's host-side `~/srv/<name>/.env`. The live files with real values exist only on the host.
 - `docs/` — operational knowledge. `data-mount.md`: the fleet mount standard plus a table of migration debt. `openobserve.md`: telemetry wiring, query gotchas (microsecond timestamps, `type=traces|metrics` param, ingest vs root credentials), and Python/Rust init patterns with production-tested pitfalls.
 
@@ -18,7 +18,7 @@ Watchtower runs in pure label mode: any container bearing `com.centurylinklabs.w
 
 ## The three fleet standards (enforced on every compose change)
 
-1. **Mounts** — `docs/data-mount.md` is authoritative and newer than README §1 (which is stale on host paths): host data at `/opt/<name>/data` (owned `1000:0`, chmod 2775, setgid), container mount point `/data`, bind mounts only — no named volumes. Secrets stay at `~/srv/<name>/.env` (mode 600), never in the data dir, never committed here. Known deviations are tracked as migration debt in that file's table — document new ones there instead of silently diverging.
+1. **Mounts** — `docs/data-mount.md` is authoritative: host data at `/opt/<name>/data` (owned `1000:0`, chmod 2775, setgid), container mount point `/data`, bind mounts only — no named volumes. Secrets stay at `~/srv/<name>/.env` (mode 600), never in the data dir, never committed here. Services with no persistent state (pve-mcp) say so in the compose block and mount nothing. Known deviations are tracked as migration debt in that file's table — document new ones there instead of silently diverging.
 2. **Env** — every service sets a unique `OTEL_SERVICE_NAME` and points observability keys at the shared OpenObserve; env-gated, so an empty endpoint means telemetry fully off. Every service gets an `env.template` under `services/<name>/`.
 3. **Auth** — clients authenticate with `Authorization: Bearer <pre-shared token>`; upstream credentials (GitHub PAT, PVE token) live host-side, never baked into images.
 

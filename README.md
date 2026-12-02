@@ -20,6 +20,8 @@ of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 |---|---|---|
 | `gh-mcp` | read-only GitHub search/read/graph MCP server ([raystyle/gh-mcp](https://github.com/raystyle/gh-mcp)) | 8080 |
 | `pve-mcp` | Proxmox VE virtualization control: 17 tools, confirm-gated ops, token auth ([raystyle/pve-mcp](https://github.com/raystyle/pve-mcp)) | 8766 |
+| `vuln-db-server` | vulnerability database API (Rust; SQLite silver/gold under `/opt/vuln-db/data`) ([raystyle/vuln-db-server](https://github.com/raystyle/vuln-db-server)) | 8001 |
+| `vuln-db-server-mcp` | same image as `vuln-db-server`, MCP entrypoint — agent consumption of the vuln DB | 8002 |
 | `openobserve` | shared observability backend for all services ([openobserve](https://github.com/openobserve/openobserve)) | 5080 |
 | `watchtower-mcp-fleet` | guarded auto-updates, label-scoped ([nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)) | — |
 
@@ -78,6 +80,7 @@ tailsnet IP, a new machine) is one shell-export, not a config hunt:
   "mcpServers": {
     "gh-mcp":   { "url": "http://${GH_MCP_HOST}:8080/mcp" },
     "pve-mcp":  { "url": "http://${PVE_MCP_HOST}:8766/mcp" },
+    "vuln-db-mcp": { "url": "http://${VULN_DB_MCP_HOST}:8002/mcp" },
     "openobserve": { "url": "http://${OO_HOST}:5080/api/default/mcp" }
   }
 }
