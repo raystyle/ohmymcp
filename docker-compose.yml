@@ -1,6 +1,6 @@
 # MCP fleet: one compose file for every long-running service on the LAN host.
-# Source of truth: https://github.com/raystyle/mymcp
-# On the host this lives at ~/srv/mcp-fleet/docker-compose.yml.
+# Source of truth: https://github.com/raystyle/ohmymcp
+# On the host this lives at ~/srv/ohmymcp/docker-compose.yml.
 # Adding a service: append a block, add the watchtower enable label, then on
 # the host: git pull && docker compose up -d <service>. Services outside this
 # compose (e.g. a stack that keeps its own compose) join the same way: set the
