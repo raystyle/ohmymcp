@@ -1,0 +1,49 @@
+# Fleet data-mount standard
+
+One convention for every fleet service's persistent state — decided
+2026-12-02 (vuln-db-server proposal, adopted fleet-wide). The rule exists
+because three services had drifted: data under `~/srv` (gh-mcp), data under
+the PVE home dir (pve-mcp), data under `/opt` (vuln-db). This file is the
+standard; deviations are migration debt, not style choices.
+
+## The four rules
+
+| Rule | Value | Why |
+|---|---|---|
+| Host data path | `/opt/<name>/data` | System-level services keep state under `/opt` (precedent on the LAN host: chdb, ch-gateway). Browseable, backupable, one place to look. |
+| Host secrets path | `~/srv/<name>/.env` (mode 600) | Config and data live in different domains: secrets sit beside the fleet repo (`~/srv/ohmymcp`), never inside the data dir, never committed. |
+| Container mount point | `/data` (uniform) | One mental model across services; configs/scripts reference `/data` regardless of the host layout. |
+| Volume type | **bind mount only** | No named volumes. SQLite wants direct host access (DB Browser, `sqlite3`, backup tools); named volumes also make "wipe and reseed" an extra Docker-API detour instead of `rm`. |
+
+## Ownership rule for shared data
+
+`/opt/<name>/data` is owned `1000:0` with `chmod 2775` (setgid). Any
+container writing it runs with **gid 0**; the setgid bit makes new files
+inherit the shared group, and a per-service umask of `002` makes
+WAL/secondary files group-writable — so two containers (e.g. an API
+service and an ETL container) can co-write one SQLite database. This is
+battle-tested on vuln-db-server (API + airflow co-writing silver.db).
+
+## Current fleet state
+
+| Service | Data | Status |
+|---|---|---|
+| `vuln-db` | `/opt/vuln-db/data` → `/data` | **compliant** (the reference implementation) |
+| `gh-mcp` | `~/srv/gh-mcp/data` → `/app/data` | migrate: host path to `/opt/gh-mcp/data`, mount point to `/data` |
+| `pve-mcp` | (own compose, `PVE_MCP_HOME=/data`) | migrate: host side to `/opt/pve-mcp/data`, keep `/data` inside |
+| `openobserve` | `~/srv/openobserve/data` → `/data` | same rule applies when convenient; low urgency (not SQLite, no cross-container co-write) |
+
+## Migration steps (per service)
+
+1. Stop the service: `docker compose stop <name>` (in its owning compose).
+2. Move host data: `sudo mkdir -p /opt/<name> && sudo mv ~/srv/<name>/data /opt/<name>/data`.
+3. Normalize ownership: `sudo chown -R 1000:0 /opt/<name>/data && sudo chmod -R 2775 /opt/<name>/data`.
+4. Update the compose mount to `/opt/<name>/data:/data` and the container
+   side to `/data` where it differs.
+5. `docker compose up -d <name>`, then verify from inside the container
+   (`ls /data`) and from the host (`ls -la /opt/<name>/data`).
+6. Confirm telemetry still flows (service restart re-registers the
+   `OTEL_SERVICE_NAME` streams in the shared OpenObserve).
+
+Secrets do not move: they already live in `~/srv/<name>/.env` and the
+compose `env_file` references stay untouched.
