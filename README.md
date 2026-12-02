@@ -23,6 +23,15 @@ of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 | `openobserve` | shared observability backend for all services ([openobserve](https://github.com/openobserve/openobserve)) | 5080 |
 | `watchtower-mcp-fleet` | guarded auto-updates, label-scoped ([nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)) | — |
 
+## The fleet workbench
+
+All repositories carry the [`ohmymcp-fleet`](https://github.com/topics/ohmymcp-fleet) topic; this repo is where the fleet is organized and deployed from:
+
+- [raystyle/ohmymcp](https://github.com/raystyle/ohmymcp) — **this repo**: deployment source of truth, fleet conventions, operational docs
+- [raystyle/gh-mcp](https://github.com/raystyle/gh-mcp) — GitHub precedent-research MCP (Python; the reference implementation of every fleet standard)
+- [raystyle/pve-mcp](https://github.com/raystyle/pve-mcp) — Proxmox VE control MCP (Rust)
+- [raystyle/vuln-db-server](https://github.com/raystyle/vuln-db-server) — vulnerability database API+MCP server (Rust; its own data plane, joined via label)
+
 ## Layout
 
 - `docker-compose.yml` — the fleet. Add a service here and give it the
