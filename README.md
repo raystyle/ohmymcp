@@ -1,4 +1,4 @@
-# ohmymcp — LAN MCP fleet
+# ohmymcp — the home-lab MCP control plane
 
 A single source of truth for every long-running MCP service on the home
 lab's Linux host: one compose file, a label-scoped watchtower keeping
