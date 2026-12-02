@@ -1,13 +1,20 @@
 # MCP fleet: one compose file for every long-running service on the LAN host.
 # Source of truth: https://github.com/raystyle/mymcp
 # On the host this lives at ~/srv/mcp-fleet/docker-compose.yml.
-# Adding a service: append a block, add its container name to the watchtower
-# filter, then on the host: git pull && docker compose up -d <service>.
+# Adding a service: append a block, add the watchtower enable label, then on
+# the host: git pull && docker compose up -d <service>. Services outside this
+# compose (e.g. a stack that keeps its own compose) join the same way: set the
+# label com.centurylinklabs.watchtower.enable=true on their containers —
+# watchtower filters at the Docker level, compose ownership is irrelevant.
+# Only label services whose image is pulled from a registry: a locally built
+# image has nothing for watchtower to pull.
 services:
   gh-mcp:
     container_name: gh-mcp
     image: ghcr.io/raystyle/gh-mcp:0.4
     restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
     ports:
       - "8080:8080"
     volumes:
@@ -32,5 +39,6 @@ services:
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-    # The name filter IS the guard: only listed containers are auto-updated.
-    command: --api-version 1.44 --interval 60 --cleanup --label-enable pve-mcp,gh-mcp
+    # Pure label mode: every container bearing the enable label is watched,
+    # whichever compose file (or docker run) created it.
+    command: --api-version 1.44 --interval 60 --cleanup --label-enable
