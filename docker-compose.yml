@@ -52,6 +52,7 @@ services:
   vuln-db-server:
     container_name: vuln-db
     image: ghcr.io/raystyle/vuln-db-server:0.1
+    networks: [vuln-db-net]
     restart: unless-stopped
     labels:
       - com.centurylinklabs.watchtower.enable=true
@@ -117,3 +118,10 @@ services:
     # Pure label mode: every container bearing the enable label is watched,
     # whichever compose file (or docker run) created it.
     command: --api-version 1.44 --interval 60 --cleanup --label-enable
+
+# workspace airflow 的 compose 声明 external network vuln-db_default 并以容器名
+# vuln-db 解析 API —— 编队容器加入该网络,跨栈服务发现零改动(airflow 侧不动)。
+networks:
+  vuln-db-net:
+    name: vuln-db_default
+    external: true
