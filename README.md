@@ -1,8 +1,20 @@
 # ohmymcp — LAN MCP fleet
 
-One compose file for every long-running MCP service on the LAN Linux host.
-Deployed with `docker compose` from `~/srv/ohmymcp` (this repo is its source
-of truth: edit here, then `git pull` on the host and `docker compose up -d`).
+A single source of truth for every long-running MCP service on the home
+lab's Linux host: one compose file, a label-scoped watchtower keeping
+registry-backed services current, and a shared OpenObserve backend giving
+the whole fleet traces, metrics, and logs with one Basic-auth credential.
+
+**What you get**: declarative service management (`git pull` + `docker
+compose up -d`), guarded zero-touch updates (watchtower never touches
+locally-built stacks), per-service telemetry wired once and reused by
+every member, and the `<NAME>_HOST` client convention so a host migration
+is one shell export — not a config hunt across every `.mcp.json` on the
+LAN. Membership is a Docker label, so services that keep their own compose
+(like a server with its own data plane) join the fleet without moving.
+
+Deployed on the LAN host from `~/srv/ohmymcp` — this repo is the source
+of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 
 | Service | What it is | Port |
 |---|---|---|
