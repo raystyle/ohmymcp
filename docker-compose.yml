@@ -8,6 +8,8 @@
 # watchtower filters at the Docker level, compose ownership is irrelevant.
 # Only label services whose image is pulled from a registry: a locally built
 # image has nothing for watchtower to pull.
+name: ohmymcp
+
 services:
   gh-mcp:
     container_name: gh-mcp
