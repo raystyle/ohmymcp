@@ -28,8 +28,8 @@ battle-tested on vuln-db-server (API + airflow co-writing silver.db).
 
 | Service | Data | Status |
 |---|---|---|
-| `vuln-db` | `/opt/vuln-db/data` → `/data` | **compliant** (the reference implementation) |
-| `gh-mcp` | `~/srv/gh-mcp/data` → `/app/data` | migrate: host path to `/opt/gh-mcp/data`, mount point to `/data` |
+| `vuln-db` | `/opt/vuln-db/data` → `/data` | ✅ **compliant** (reference implementation; fleet-standard secrets at `~/srv/vuln-db/.env`, client vars registered) |
+| `gh-mcp` | `/opt/gh-mcp/data` → `/data` | ✅ migrated (6ab03d5, verified) |
 | `pve-mcp` | (own compose, `PVE_MCP_HOME=/data`) | migrate: host side to `/opt/pve-mcp/data`, keep `/data` inside |
 | `openobserve` | `~/srv/openobserve/data` → `/data` | same rule applies when convenient; low urgency (not SQLite, no cross-container co-write) |
 
