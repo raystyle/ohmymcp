@@ -32,7 +32,7 @@ battle-tested on vuln-db-server (API + airflow co-writing silver.db).
 | `vuln-db-server` | `/opt/vuln-db/data` → `/data` | ✅ **compliant + deployed via fleet compose** (reference implementation; secrets `~/srv/vuln-db/.env`; cutover verified 2026-12-02: integrity ok, 45738 rules intact, airflow cross-stack resolution green). `<name>` in the paths is the short host-side name `vuln-db`, while the repo/compose service name is `vuln-db-server`. |
 | `gh-mcp` | `/opt/gh-mcp/data` → `/data` | ✅ migrated (6ab03d5, verified) |
 | `pve-mcp` | no persistent state (lock/port files are per-process) | ✅ n/a — the data rules don't apply; its only mount is the config file, which carries secrets and therefore lives in the `~/srv` secrets domain |
-| `openobserve` | `~/srv/openobserve/data` → `/data` | same rule applies when convenient; low urgency (not SQLite, no cross-container co-write) |
+| `openobserve` | `~/srv/openobserve/data` → `/data` | ops handed to herdr-ccoe (2026-12-04); the `~/srv`→`/opt` move is ccoe's call now — root-owned dir, do NOT apply the 1000:0/2775 template (see docs/oo-ops-takeover.md) |
 
 ## Migration steps (per service)
 

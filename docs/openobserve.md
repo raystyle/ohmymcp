@@ -1,5 +1,12 @@
 # Shared OpenObserve (observability backend)
 
+**Ownership note (2026-12-04)**: deploy/upgrade/disk-level ops for this
+instance moved to the herdr-ccoe ops surface (pinned v1.2.0, per-stream
+retention 30d, root credentials in the ccoe vault). This file stays as the
+fleet's telemetry-onboarding reference — endpoint, credentials locations,
+query gotchas, and SDK init patterns are unchanged for consuming services.
+Takeover analysis and cutover record: [oo-ops-takeover.md](oo-ops-takeover.md).
+
 One instance serves every MCP service on the LAN. Services separate
 themselves by `OTEL_SERVICE_NAME`; the backend and credentials are shared.
 

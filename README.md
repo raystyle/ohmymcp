@@ -22,8 +22,14 @@ of truth: edit here, then `git pull` on the host and `docker compose up -d`.
 | `pve-mcp` | Proxmox VE virtualization control: 17 tools, confirm-gated ops, token auth ([raystyle/pve-mcp](https://github.com/raystyle/pve-mcp)) | 8766 |
 | `vuln-db-server` | vulnerability database API (Rust; SQLite silver/gold under `/opt/vuln-db/data`) ([raystyle/vuln-db-server](https://github.com/raystyle/vuln-db-server)) | 8001 |
 | `vuln-db-server-mcp` | same image as `vuln-db-server`, MCP entrypoint — agent consumption of the vuln DB | 8002 |
-| `openobserve` | shared observability backend for all services ([openobserve](https://github.com/openobserve/openobserve)) | 5080 |
 | `watchtower-mcp-fleet` | guarded auto-updates, label-scoped ([nicholas-fedor/watchtower](https://github.com/nicholas-fedor/watchtower)) | — |
+
+Moved out of this compose (still fleet-relevant): `openobserve` — the shared
+observability backend, 5080 — was handed to the herdr-ccoe ops surface on
+2026-12-04 (ClickHouse-takeover pattern: container name/port/data mount kept,
+ownership moved to the ccoe compose project). This repo keeps the telemetry
+onboarding reference ([docs/openobserve.md](docs/openobserve.md)) and the
+env template; deploy/upgrade/disk-level ops live with ccoe.
 
 ## The fleet workbench
 

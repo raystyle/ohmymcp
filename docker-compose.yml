@@ -97,17 +97,9 @@ services:
     environment:
       VULN_DB_SILVER: /data/silver/vuln-silver.db
       VULN_DB_GOLD: /data/gold/vuln-gold.db
-
-  openobserve:
-    container_name: openobserve
-    image: public.ecr.aws/zinclabs/openobserve:latest
-    restart: unless-stopped
-    ports:
-      - "5080:5080"
-    volumes:
-      - /home/ray/srv/openobserve/data:/data
-    env_file:
-      - /home/ray/srv/openobserve/.env
+  # openobserve 已拆栈移交 herdr-ccoe 运维面(2026-12-04,照 ClickHouse 模式):
+  # 容器名/端口/数据 bind 挂载原样保留,ownership 转 ccoe compose 项目。
+  # 本仓不再部署它 —— docs/openobserve.md 保留为遥测接入参考(消费面不变)。
 
   watchtower-mcp-fleet:
     container_name: watchtower-mcp-fleet
