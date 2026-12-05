@@ -4,22 +4,41 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-A declarative control plane — one compose manifest plus ops docs — for every long-running MCP service on the home-lab LAN host. Not an application repo: there is no build, lint, or test suite. "Correct" here means valid compose config and adherence to the fleet standards below.
+**An archive.** ohmymcp was the home-lab MCP control plane — one compose
+manifest for every long-running MCP service on the LAN host. It was
+decommissioned 2026-12-05: every service now self-manages its own compose,
+and shared resources (watchtower, the OpenObserve telemetry backend) moved
+to the herdr-ccoe ops surface. Nothing here deploys anything anymore.
 
-Deploy model: this repo is the source of truth; it is deployed on the Linux host at `~/srv/ohmymcp`. Changes land by `git pull && docker compose up -d` on the host (only touched services restart). Nothing here runs on the local Windows machine — `env_file` paths are absolute host paths (`/home/ray/srv/...`), so the compose file only fully resolves on the host.
+Do not add services to `docker-compose.yml` — it is intentionally empty
+(`services: {}`) with a header comment mapping each former block to its new
+owner. Deploy-model instructions below describe how the fleet *used to*
+work, kept so the docs make sense.
 
-## Architecture
+## What is still alive in this repo
 
-- `docker-compose.yml` — the entire fleet: gh-mcp, pve-mcp, watchtower, and vuln-db-server + vuln-db-server-mcp (one GHCR image, two entrypoints — API on 8001, MCP on 8002 — sharing one `/opt/vuln-db/data` bind mount; the reference implementation of the mount standard's co-write ownership rules). Project name is pinned (`name: ohmymcp`) so moving the directory doesn't fork compose identity. openobserve is gone from this compose (handed to the herdr-ccoe ops surface 2026-12-04; the fleet still points telemetry at it — see docs/openobserve.md).
-- `services/<name>/env.template` — redacted template of each service's host-side `~/srv/<name>/.env`. The live files with real values exist only on the host.
-- `docs/` — operational knowledge. `data-mount.md`: the fleet mount standard plus a table of migration debt. `openobserve.md`: telemetry wiring, query gotchas (microsecond timestamps, `type=traces|metrics` param, ingest vs root credentials), and Python/Rust init patterns with production-tested pitfalls.
+- `docs/data-mount.md` — the data/secrets layout standard (`/opt/<name>/data`
+  bind mounts, `~/srv/<name>/.env` secrets, ownership rules). Per-repo
+  compose files still follow it; treat it as authoritative when reviewing
+  deployment changes in the member repos.
+- `docs/openobserve.md` — telemetry onboarding reference (env keys, query
+  gotchas, Python/Rust SDK init patterns). The OpenObserve instance itself is
+  owned by herdr-ccoe; consuming services still point at it.
+- `docs/oo-ops-takeover.md` — the OpenObserve ops-takeover analysis and
+  cutover record; the template used for all subsequent stack splits.
+- `services/<name>/env.template` — redacted host-side env templates. When a
+  service's endpoint or credentials change, syncing its template here is the
+  one cross-repo touchpoint that remains.
+- README "Where everything went" — the ownership map for every former fleet
+  service, including which repo/compose file now runs it.
 
-Watchtower runs in pure label mode: any container bearing `com.centurylinklabs.watchtower.enable=true` is auto-updated, regardless of which compose file (or `docker run`) created it. Only label images pulled from a registry — locally built images have nothing for watchtower to pull.
+## How the fleet works now
 
-## The three fleet standards (enforced on every compose change)
-
-1. **Mounts** — `docs/data-mount.md` is authoritative: host data at `/opt/<name>/data` (owned `1000:0`, chmod 2775, setgid), container mount point `/data`, bind mounts only — no named volumes. Secrets stay at `~/srv/<name>/.env` (mode 600), never in the data dir, never committed here. Services with no persistent state (pve-mcp) say so in the compose block and mount nothing. Known deviations are tracked as migration debt in that file's table — document new ones there instead of silently diverging.
-2. **Env** — every service sets a unique `OTEL_SERVICE_NAME` and points observability keys at the shared OpenObserve; env-gated, so an empty endpoint means telemetry fully off. Every service gets an `env.template` under `services/<name>/`.
-3. **Auth** — clients authenticate with `Authorization: Bearer <pre-shared token>`; upstream credentials (GitHub PAT, PVE token) live host-side, never baked into images.
-
-Adding a service: the checklist is in README "Adding a service". Pin image tags to a minor series (`:0.4`, not `:latest`); the only exception today is watchtower. Register the service's `<NAME>_HOST` variable (`GH_MCP_HOST`, `PVE_MCP_HOST`, `OO_HOST` so far) in README — clients never hardcode IPs.
+Each member repo (gh-mcp, pve-mcp, vuln-db-server) carries its own
+deployment compose under its `deploy/` directory and deploys with
+`docker compose -f <file> -p <name> up -d` on the LAN host. Containers keep
+their original names, ports, data mounts, and secrets paths. watchtower runs
+under herdr-ccoe in pure label mode: any container bearing
+`com.centurylinklabs.watchtower.enable=true` is auto-updated regardless of
+which compose created it. The `<NAME>_HOST` client-variable convention
+survives — clients never hardcode IPs.
